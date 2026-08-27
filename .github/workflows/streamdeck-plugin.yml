@@ -1,0 +1,99 @@
+name: Stream Deck plugin
+
+# Builds the Stream Deck plugin and publishes it as a downloadable zip, so the streaming PC can
+# install and update it with a single .bat and no git, Node, or repo clone. See
+# elgato-plugin-plan.md section E4.
+#
+# Why a Release and not an Actions artifact: upload-artifact downloads require an authenticated
+# API call even on a public repo, so a token-free .bat cannot fetch one. A release asset has a
+# stable, unauthenticated URL.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mount-olympus-system-integration/**'
+      - '.github/workflows/streamdeck-plugin.yml'
+  workflow_dispatch:
+
+# The rolling tag the updater downloads from. Deleted and recreated each run so the URL
+# https://github.com/<owner>/<repo>/releases/download/streamdeck-latest/mount-olympus-streamdeck.zip
+# always serves the newest build.
+env:
+  TAG: streamdeck-latest
+  ASSET: mount-olympus-streamdeck.zip
+  PLUGIN_DIR: mount-olympus-system-integration
+  SDPLUGIN: com.saloeater.mount-olympus-system-integration.sdPlugin
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ env.PLUGIN_DIR }}/package-lock.json
+
+      - name: Install
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: npm ci
+
+      # The manifest version is what the operator reads out over chat, so make it traceable to a
+      # build. Stream Deck requires the four-part form.
+      - name: Stamp version
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          VERSION="0.1.${{ github.run_number }}.0"
+          node -e "
+            const fs = require('fs');
+            const p = '${{ env.SDPLUGIN }}/manifest.json';
+            const m = JSON.parse(fs.readFileSync(p, 'utf8'));
+            m.Version = '$VERSION';
+            fs.writeFileSync(p, JSON.stringify(m, null, '\t') + '\n');
+          "
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Stamped $VERSION"
+
+      - name: Build
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: npm run build
+
+      # Catches a malformed manifest here rather than on the streaming PC minutes before a stream.
+      - name: Validate
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: npx streamdeck validate ${{ env.SDPLUGIN }}
+
+      - name: Sanity-check the bundle
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          test -f "${{ env.SDPLUGIN }}/bin/plugin.js" || { echo "::error::bundle missing"; exit 1; }
+          # rollup emits this marker; without it the plugin will not load as ESM.
+          test -f "${{ env.SDPLUGIN }}/bin/package.json" || { echo "::error::ESM marker missing"; exit 1; }
+          node --input-type=module --check < "${{ env.SDPLUGIN }}/bin/plugin.js"
+
+      - name: Package
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          # Zip with the .sdPlugin folder at the root, so extracting into the Plugins directory
+          # yields exactly the folder Stream Deck expects.
+          zip -r "$RUNNER_TEMP/${{ env.ASSET }}" "${{ env.SDPLUGIN }}" \
+            -x "*/logs/*" > /dev/null
+          ls -lh "$RUNNER_TEMP/${{ env.ASSET }}"
+
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Replace the rolling release so the download URL is stable.
+          gh release delete "${{ env.TAG }}" --yes --cleanup-tag || true
+          gh release create "${{ env.TAG }}" "$RUNNER_TEMP/${{ env.ASSET }}" \
+            --title "Stream Deck plugin ${{ env.VERSION }}" \
+            --notes "Automatic build of \`${{ github.sha }}\`.
+
+          Run \`update-plugin.bat\` on the streaming PC to install or update — it downloads this asset. Do not download it by hand unless you know what you are doing."

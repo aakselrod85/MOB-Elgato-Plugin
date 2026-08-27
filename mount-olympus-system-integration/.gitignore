@@ -1,0 +1,10 @@
+# Node.js
+node_modules/
+
+# Stream Deck files
+# The bundle is NOT committed: GitHub Actions builds it from src/ on every push and publishes the
+# zip the streaming PC downloads (.github/workflows/streamdeck-plugin.yml). A committed copy could
+# only ever be a second, staler source of truth.
+*.sdPlugin/bin
+*.sdPlugin/logs
+.vscode

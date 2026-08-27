@@ -1,0 +1,56 @@
+{
+	"Name": "Mount Olympus System Integration",
+	"Version": "0.1.0.0",
+	"Author": "SaloEater",
+	"Actions": [
+		{
+			"Name": "Next Stage",
+			"UUID": "com.saloeater.mount-olympus-system-integration.next-stage",
+			"Icon": "imgs/actions/stage/icon",
+			"Tooltip": "Advance the OBS layout to the next stage.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" },
+				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" }
+			]
+		},
+		{
+			"Name": "Previous Stage",
+			"UUID": "com.saloeater.mount-olympus-system-integration.prev-stage",
+			"Icon": "imgs/actions/stage/icon",
+			"Tooltip": "Move the OBS layout back to the previous stage.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" },
+				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" }
+			]
+		},
+		{
+			"Name": "Scene Event",
+			"UUID": "com.saloeater.mount-olympus-system-integration.scene-event",
+			"Icon": "imgs/actions/event/icon",
+			"Tooltip": "Raise a scene event (stash or pass, sold, …) on the OBS layout.",
+			"PropertyInspectorPath": "ui/scene-event.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{ "Image": "imgs/actions/event/key", "TitleAlignment": "middle" },
+				{ "Image": "imgs/actions/event/key", "TitleAlignment": "middle" }
+			]
+		}
+	],
+	"Category": "Mount Olympus System Integration",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Drives the Mount Olympus OBS layout from a Stream Deck: change stage and raise scene events. Commands travel over OBS's WebSocket to the layout controls page, which does the work.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": { "MinimumVersion": "7.1" },
+	"OS": [
+		{ "Platform": "mac", "MinimumVersion": "12" },
+		{ "Platform": "windows", "MinimumVersion": "10" }
+	],
+	"Nodejs": { "Version": "24", "Debug": "enabled" },
+	"UUID": "com.saloeater.mount-olympus-system-integration"
+}

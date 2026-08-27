@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+    <title>Mount Olympus</title>
+    <meta charset="utf-8" />
+    <!-- Vendored, not CDN: a property inspector that needs the internet to render is a liability
+         mid-stream. See ../../CLAUDE.md. -->
+    <script src="sdpi-components.js"></script>
+</head>
+
+<body>
+    <!-- `global` binds these to plugin-wide settings, so all three actions share one connection
+         and the password is stored encrypted. -->
+    <sdpi-item label="OBS WebSocket">
+        <sdpi-textfield global setting="obsUrl" default="ws://localhost:4455" placeholder="ws://localhost:4455"></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="Password">
+        <sdpi-password global setting="obsPassword" placeholder="if one is set"></sdpi-password>
+    </sdpi-item>
+    <sdpi-item>
+        <sdpi-delegate>
+            This key sends its command over OBS to the layout controls page, which must be open.
+        </sdpi-delegate>
+    </sdpi-item>
+</body>
+
+</html>
