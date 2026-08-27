@@ -24,7 +24,13 @@ export const MOB = "mob-deck-v1";
 export const PROTOCOL_VERSION = 1;
 
 /** Commands travel plugin -> controls page. Unknown values must be ignored, not treated as errors. */
-export type DeckCmd = "next_stage" | "prev_stage" | "scene_event" | "describe";
+/**
+ * `ping` asks the page to re-send its state NOW. It exists because the page's own heartbeat is a
+ * browser timer, and Chrome clamps timers in a hidden tab to roughly once a minute — so a page
+ * that is perfectly alive can look dead for 54s of every 60. An inbound websocket message is not
+ * throttled, so asking works when waiting does not. See `services/deck.ts`.
+ */
+export type DeckCmd = "next_stage" | "prev_stage" | "scene_event" | "describe" | "ping";
 
 export type DeckCommand = {
 	mob: typeof MOB;
@@ -49,9 +55,19 @@ export type HeadState = {
 	phase: string;
 	transitioning: boolean;
 	obsConnected: boolean;
+	/**
+	 * On/off state of every LATCHING scene event, keyed by scene-event name.
+	 *
+	 * ABSENT IS NOT OFF — a page older than this field sends nothing at all, which is
+	 * indistinguishable from "everything is off" unless kept apart. Treat absent as UNKNOWN and
+	 * paint neutral, exactly as `protocol?` is treated above.
+	 */
+	active?: Record<string, boolean>;
 };
 
 export type VocabItem = {
+	/** Present and true only for latching events — i.e. the keys that should render as toggles. */
+	latching?: boolean;
 	/** Stable id — this is what a key's settings store. */
 	name: string;
 	/** Display only; may be renamed freely without breaking configured keys. */

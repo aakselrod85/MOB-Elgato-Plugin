@@ -5,9 +5,21 @@ import { ObsBus } from "./obs";
 import { cacheVocab, getGlobalSettings, type CachedVocab } from "./settings";
 
 /**
- * How long the controls page may stay silent before the deck treats it as gone. The page
- * heartbeats every 2 s, so this tolerates two missed beats. See `elgato-plugin-plan.md` §E1.2.
+ * Liveness is ASKED FOR, not waited for.
+ *
+ * The controls page heartbeats on a browser `setInterval`. Chrome clamps timers in a hidden tab to
+ * roughly once a minute, and the operator's page is almost always hidden — it is a dock or a
+ * background tab. So waiting passively for a beat marks a perfectly healthy page offline for ~54 s
+ * of every 60, which is exactly the "key says offline while the page is responding" symptom.
+ *
+ * An inbound websocket message is NOT throttled: it wakes the page and its handler runs at once.
+ * So the plugin pings whenever it has not heard anything recently, and the page answers straight
+ * away. These are Node timers, which nothing throttles.
+ *
+ * PING_AFTER_MS is a third of STALE_AFTER_MS, so a page gets three unanswered asks before the key
+ * goes grey. See `elgato-plugin-plan.md` §E1.2.
  */
+const PING_AFTER_MS = 2_000;
 const STALE_AFTER_MS = 6_000;
 const STALE_CHECK_MS = 2_000;
 
@@ -161,8 +173,23 @@ class Deck {
 		);
 	}
 
+	/**
+	 * Two jobs, every STALE_CHECK_MS: ask when it has gone quiet, and give up when asking stops
+	 * working.
+	 *
+	 * The ping keeps firing while already stale on purpose. That is also how a page that was closed
+	 * and reopened is rediscovered — otherwise the deck would sit grey until the reopened page's
+	 * first heartbeat, which under throttling can be a minute away. `send` is a no-op that returns
+	 * false when OBS is down, so this costs nothing while disconnected.
+	 */
 	private checkStale(): void {
-		const isStale = Date.now() - this.lastStateAt > STALE_AFTER_MS;
+		const quietFor = Date.now() - this.lastStateAt;
+
+		if (quietFor >= PING_AFTER_MS) {
+			void this.send("ping");
+		}
+
+		const isStale = quietFor > STALE_AFTER_MS;
 		if (isStale === this.stale) {
 			return;
 		}

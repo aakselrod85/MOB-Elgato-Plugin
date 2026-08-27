@@ -36,7 +36,8 @@
 			"Controllers": ["Keypad"],
 			"States": [
 				{ "Image": "imgs/actions/event/key", "TitleAlignment": "middle" },
-				{ "Image": "imgs/actions/event/key", "TitleAlignment": "middle" }
+				{ "Image": "imgs/actions/event/key_offline", "TitleAlignment": "middle" },
+				{ "Image": "imgs/actions/event/key_on", "TitleAlignment": "middle" }
 			]
 		}
 	],
