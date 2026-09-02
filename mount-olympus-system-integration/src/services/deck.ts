@@ -84,6 +84,25 @@ class Deck {
 	}
 
 	/**
+	 * The stage the overlay is in right now, as a display item.
+	 *
+	 * `undefined` when the controls page has gone silent — `getState()` enforces that, and a status
+	 * display MUST fall back rather than assert a stale stage: claiming "Results" when the truth is
+	 * unknown is worse than admitting it is unknown.
+	 *
+	 * A phase absent from the vocabulary (the page is newer than our cached vocab) still returns an
+	 * item, using the raw phase as its own label, so the key degrades to something readable.
+	 */
+	currentStage(): VocabItem | undefined {
+		const phase = this.getState()?.phase;
+		if (phase === undefined) {
+			return undefined;
+		}
+
+		return this.getStages().find((s) => s.name === phase) ?? { name: phase, label: phase };
+	}
+
+	/**
 	 * The stage a next/prev press will land on, for the key face. Derived from the vocabulary the
 	 * controls page broadcast — the plugin holds no stage list of its own. `undefined` until the
 	 * first vocab sync, or if the current phase is not in it.

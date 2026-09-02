@@ -9,10 +9,18 @@
 			"Icon": "imgs/actions/stage/icon",
 			"Tooltip": "Advance the OBS layout to the next stage.",
 			"PropertyInspectorPath": "ui/connection.html",
-			"Controllers": ["Keypad"],
+			"Controllers": [
+				"Keypad"
+			],
 			"States": [
-				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" },
-				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" }
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				}
 			]
 		},
 		{
@@ -21,10 +29,18 @@
 			"Icon": "imgs/actions/stage/icon",
 			"Tooltip": "Move the OBS layout back to the previous stage.",
 			"PropertyInspectorPath": "ui/connection.html",
-			"Controllers": ["Keypad"],
+			"Controllers": [
+				"Keypad"
+			],
 			"States": [
-				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" },
-				{ "Image": "imgs/actions/stage/key", "TitleAlignment": "middle" }
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				}
 			]
 		},
 		{
@@ -33,11 +49,42 @@
 			"Icon": "imgs/actions/event/icon",
 			"Tooltip": "Raise a scene event (stash or pass, sold, …) on the OBS layout.",
 			"PropertyInspectorPath": "ui/scene-event.html",
-			"Controllers": ["Keypad"],
+			"Controllers": [
+				"Keypad"
+			],
 			"States": [
-				{ "Image": "imgs/actions/event/key", "TitleAlignment": "middle" },
-				{ "Image": "imgs/actions/event/key_offline", "TitleAlignment": "middle" },
-				{ "Image": "imgs/actions/event/key_on", "TitleAlignment": "middle" }
+				{
+					"Image": "imgs/actions/event/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/event/key_offline",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/event/key_on",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "Current Stage",
+			"UUID": "com.saloeater.mount-olympus-system-integration.current-stage",
+			"Icon": "imgs/actions/stage/icon",
+			"Tooltip": "Shows which stage the OBS layout is currently in.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/stage/key",
+					"TitleAlignment": "middle"
+				}
 			]
 		}
 	],
@@ -47,11 +94,22 @@
 	"Description": "Drives the Mount Olympus OBS layout from a Stream Deck: change stage and raise scene events. Commands travel over OBS's WebSocket to the layout controls page, which does the work.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
-	"Software": { "MinimumVersion": "7.1" },
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
 	"OS": [
-		{ "Platform": "mac", "MinimumVersion": "12" },
-		{ "Platform": "windows", "MinimumVersion": "10" }
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
 	],
-	"Nodejs": { "Version": "24", "Debug": "enabled" },
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
 	"UUID": "com.saloeater.mount-olympus-system-integration"
 }
