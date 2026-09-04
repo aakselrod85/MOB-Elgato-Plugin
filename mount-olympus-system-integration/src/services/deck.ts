@@ -36,6 +36,7 @@ class Deck {
 	private vocab: CachedVocab | undefined;
 	private stale = true;
 	private warnedProtocol = false;
+	private lastSignature = "";
 	private mismatch = false;
 
 	async start(): Promise<void> {
@@ -73,6 +74,11 @@ class Deck {
 
 	getState(): HeadState | undefined {
 		return this.stale ? undefined : this.lastState;
+	}
+
+	/** Revision of the cached vocabulary; changes only when its contents do. */
+	getVocabRev(): number | undefined {
+		return this.vocab?.rev;
 	}
 
 	getStages(): VocabItem[] {
@@ -220,10 +226,43 @@ class Deck {
 		this.emitChange();
 	}
 
+	/**
+	 * Notifies listeners ONLY when something a key actually renders has changed.
+	 *
+	 * The controls page heartbeats every 2 s. Firing on every beat meant a `setTitle` + `setState`
+	 * for every visible key — plus a `getSettings` round-trip per scene-event key — several times a
+	 * second, forever, while nothing had changed. That is a continuous re-render of every key (and,
+	 * with a property inspector open, of its dropdowns) for the whole length of a stream, which is
+	 * enough to make the Stream Deck app feel sluggish. Guarding here covers every call site at
+	 * once rather than each one separately.
+	 */
 	private emitChange(): void {
+		const signature = this.renderSignature();
+		if (signature === this.lastSignature) {
+			return;
+		}
+		this.lastSignature = signature;
+		// Low volume now that it is change-gated, so it doubles as evidence: if the log shows this
+		// firing every couple of seconds, the gate is not holding and keys are being re-rendered
+		// for nothing.
+		streamDeck.logger.debug(`repaint ${signature}`);
+
 		for (const cb of this.changeListeners) {
 			cb();
 		}
+	}
+
+	/** Everything a key face depends on, and nothing else — `seq` deliberately excluded. */
+	private renderSignature(): string {
+		const state = this.getState();
+		return JSON.stringify([
+			this.isLive(),
+			state?.phase ?? null,
+			state?.transitioning ?? null,
+			state?.active ?? null,
+			this.mismatch,
+			this.vocab?.rev ?? null
+		]);
 	}
 }
 

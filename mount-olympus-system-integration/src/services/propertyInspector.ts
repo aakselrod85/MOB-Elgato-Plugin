@@ -48,10 +48,22 @@ export function registerPropertyInspector(): void {
 	});
 
 	// When a fresh vocabulary lands, re-push to whichever inspector is open.
+	//
+	// Gated on the vocabulary revision, not on any change: `onChange` also fires for stage and
+	// live-ness changes, and re-pushing then makes a `hot-reload` select re-run its items task and
+	// re-render its dropdown for no reason — visible as a stuttering settings pane.
+	let lastPushedRev: number | undefined;
 	deck.onChange(() => {
 		if (streamDeck.ui.action === undefined) {
 			return;
 		}
+
+		const rev = deck.getVocabRev();
+		if (rev === lastPushedRev) {
+			return;
+		}
+		lastPushedRev = rev;
+
 		for (const name of Object.keys(DATASOURCES) as DatasourceName[]) {
 			void push(name);
 		}
