@@ -4,6 +4,7 @@ import { NextStage, PrevStage } from "./actions/stage";
 import { CurrentStage } from "./actions/current-stage";
 import { SceneEvent } from "./actions/scene-event";
 import { deck } from "./services/deck";
+import type { GlobalSettings } from "./services/settings";
 import { registerPropertyInspector } from "./services/propertyInspector";
 
 streamDeck.logger.setLevel("debug");
@@ -31,8 +32,8 @@ deck.onChange(() => {
 // A changed OBS URL in a property inspector must take effect without a plugin restart. Guarded:
 // this event is also the reply to every global-settings *read*, so an unconditional reconnect here
 // loops forever (see ObsBus.reconnectIfChanged).
-streamDeck.settings.onDidReceiveGlobalSettings(() => {
-	void deck.obs.reconnectIfChanged();
+streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {
+	void deck.obs.applyConnection(ev.settings);
 });
 
 await streamDeck.connect();

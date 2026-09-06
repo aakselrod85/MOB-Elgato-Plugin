@@ -33,15 +33,24 @@ export async function getGlobalSettings(): Promise<GlobalSettings> {
 	return await streamDeck.settings.getGlobalSettings<GlobalSettings>();
 }
 
-export async function getConnection(): Promise<{ url: string; password?: string }> {
-	const { obsUrl, obsPassword } = await getGlobalSettings();
-	const url = (obsUrl ?? "").trim();
+/**
+ * Pure: derives the connection from a settings object already in hand.
+ *
+ * Kept separate from {@link getConnection} because the `didReceiveGlobalSettings` handler MUST NOT
+ * read settings — see `ObsBus.applyConnection`.
+ */
+export function resolveConnection(settings: GlobalSettings): { url: string; password?: string } {
+	const url = (settings.obsUrl ?? "").trim();
 
 	return {
 		url: url === "" ? DEFAULT_OBS_URL : url,
 		// obs-websocket-js wants `undefined`, not "", when the server has no password set.
-		password: obsPassword === "" ? undefined : obsPassword
+		password: settings.obsPassword === "" ? undefined : settings.obsPassword
 	};
+}
+
+export async function getConnection(): Promise<{ url: string; password?: string }> {
+	return resolveConnection(await getGlobalSettings());
 }
 
 /** Merges rather than replaces — global settings are a single shared object across all actions. */

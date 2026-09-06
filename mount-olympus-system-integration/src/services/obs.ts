@@ -4,7 +4,7 @@ import OBSWebSocket, { EventSubscription } from "obs-websocket-js/json";
 import streamDeck from "@elgato/streamdeck";
 
 import type { DeckMessage } from "../protocol";
-import { getConnection } from "./settings";
+import { getConnection, resolveConnection, type GlobalSettings } from "./settings";
 
 export type ObsStatus = "connected" | "reconnecting";
 
@@ -75,14 +75,18 @@ export class ObsBus {
 	 * tryConnect -> getConnection -> getGlobalSettings -> didReceiveGlobalSettings -> reconnect,
 	 * a tight infinite loop that pins the CPU and writes megabytes of log a minute.
 	 */
-	async reconnectIfChanged(): Promise<void> {
+	async applyConnection(settings: GlobalSettings): Promise<void> {
 		if (this.applied === undefined) {
 			// The very first connect has not recorded a target yet, and it reads the settings
 			// itself — re-dialling here would just race it and abort its handshake.
 			return;
 		}
 
-		const { url, password } = await getConnection();
+		// Read NOTHING here. `didReceiveGlobalSettings` is also the *reply* to a settings read, so
+		// calling getGlobalSettings() from this handler makes the reply trigger the handler again:
+		// a runaway loop of ~400 round-trips/second to the Stream Deck app, forever, which is what
+		// made the app lag. The settings we need are already in the event payload.
+		const { url, password } = resolveConnection(settings);
 		const key = `${url}\u0000${password ?? ""}`;
 		if (key === this.applied) {
 			return;
