@@ -86,6 +86,26 @@
 					"TitleAlignment": "middle"
 				}
 			]
+		},
+		{
+			"Name": "Stage Button",
+			"UUID": "com.saloeater.mount-olympus-system-integration.stage-button",
+			"Icon": "imgs/actions/event/icon",
+			"Tooltip": "Filled automatically with the buttons the OBS layout offers on the current stage.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/event/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/event/key_offline",
+					"TitleAlignment": "middle"
+				}
+			]
 		}
 	],
 	"Category": "Mount Olympus System Integration",

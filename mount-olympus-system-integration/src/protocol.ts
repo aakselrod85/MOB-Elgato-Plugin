@@ -30,7 +30,7 @@ export const PROTOCOL_VERSION = 1;
  * that is perfectly alive can look dead for 54s of every 60. An inbound websocket message is not
  * throttled, so asking works when waiting does not. See `services/deck.ts`.
  */
-export type DeckCmd = "next_stage" | "prev_stage" | "scene_event" | "describe" | "ping";
+export type DeckCmd = "next_stage" | "prev_stage" | "scene_event" | "describe" | "ping" | "button";
 
 export type DeckCommand = {
 	mob: typeof MOB;
@@ -40,8 +40,22 @@ export type DeckCommand = {
 	/** Monotonic per sender. Receivers de-dupe on it, because the transport may deliver twice. */
 	id: number;
 	cmd: DeckCmd;
-	/** `scene_event` only: a SceneEventName from the controls page's vocabulary. */
+	/**
+	 * `scene_event`: a SceneEventName from the controls page's vocabulary.
+	 * `button`: a `ButtonItem.id` from the page's current `HeadState.buttons`.
+	 */
 	name?: string;
+};
+
+/**
+ * One button the current stage offers, for a Stage Button key. Stateless on purpose: the key shows
+ * a name and sends a press, nothing is reported back.
+ */
+export type ButtonItem = {
+	/** Stable, e.g. "faceCam:swap" — this is what a `button` command carries in `name`. */
+	id: string;
+	/** Key title. */
+	label: string;
 };
 
 /** State travels controls page -> plugin, on every change and on a heartbeat. */
@@ -63,6 +77,14 @@ export type HeadState = {
 	 * paint neutral, exactly as `protocol?` is treated above.
 	 */
 	active?: Record<string, boolean>;
+	/**
+	 * Buttons available on the current stage, already sorted by label then id by the sender.
+	 * ABSENT = a page older than this field (unknown), [] = none on this stage.
+	 *
+	 * NOT validated by `isDeckMessage` (same policy as `active`) — read it through
+	 * `deck.getButtons()`, which sanitises it.
+	 */
+	buttons?: ButtonItem[];
 };
 
 export type VocabItem = {

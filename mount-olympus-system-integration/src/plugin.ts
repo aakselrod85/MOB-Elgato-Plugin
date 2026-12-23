@@ -3,6 +3,7 @@ import streamDeck from "@elgato/streamdeck";
 import { NextStage, PrevStage } from "./actions/stage";
 import { CurrentStage } from "./actions/current-stage";
 import { SceneEvent } from "./actions/scene-event";
+import { StageButton } from "./actions/stage-button";
 import { deck } from "./services/deck";
 import type { GlobalSettings } from "./services/settings";
 import { registerPropertyInspector } from "./services/propertyInspector";
@@ -13,11 +14,13 @@ const nextStage = new NextStage();
 const prevStage = new PrevStage();
 const sceneEvent = new SceneEvent();
 const currentStage = new CurrentStage();
+const stageButton = new StageButton();
 
 streamDeck.actions.registerAction(nextStage);
 streamDeck.actions.registerAction(prevStage);
 streamDeck.actions.registerAction(sceneEvent);
 streamDeck.actions.registerAction(currentStage);
+streamDeck.actions.registerAction(stageButton);
 
 registerPropertyInspector();
 
@@ -27,6 +30,7 @@ deck.onChange(() => {
 	void prevStage.paint();
 	void sceneEvent.paint();
 	void currentStage.paint();
+	void stageButton.paint();
 });
 
 // A changed OBS URL in a property inspector must take effect without a plugin restart. Guarded:

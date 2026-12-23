@@ -1,6 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 
-import { isDeckMessage, MOB, newSrc, PROTOCOL_VERSION, type DeckCmd, type DeckCommand, type HeadState, type VocabItem } from "../protocol";
+import { isDeckMessage, MOB, newSrc, PROTOCOL_VERSION, type ButtonItem, type DeckCmd, type DeckCommand, type HeadState, type VocabItem } from "../protocol";
 import { ObsBus } from "./obs";
 import { cacheVocab, getGlobalSettings, type CachedVocab } from "./settings";
 
@@ -87,6 +87,35 @@ class Deck {
 
 	getSceneEvents(): VocabItem[] {
 		return this.vocab?.sceneEvents ?? [];
+	}
+
+	/**
+	 * The buttons the current stage offers, in the order the controls page sent them.
+	 *
+	 * `undefined` means UNKNOWN — the page is silent, or older than the field, or sent something
+	 * that is not a list — and is kept apart from `[]`, which is a page positively saying "none on
+	 * this stage". The field is not checked by `isDeckMessage`, so it is sanitised here: one bad
+	 * entry is dropped rather than taking the whole list (or the plugin) down with it.
+	 */
+	getButtons(): ButtonItem[] | undefined {
+		const raw: unknown = this.getState()?.buttons;
+		if (!Array.isArray(raw)) {
+			return undefined;
+		}
+
+		const buttons: ButtonItem[] = [];
+		for (const item of raw as unknown[]) {
+			if (typeof item !== "object" || item === null) {
+				continue;
+			}
+
+			const { id, label } = item as Record<string, unknown>;
+			if (typeof id === "string" && typeof label === "string") {
+				buttons.push({ id, label });
+			}
+		}
+
+		return buttons;
 	}
 
 	/**
@@ -260,6 +289,8 @@ class Deck {
 			state?.phase ?? null,
 			state?.transitioning ?? null,
 			state?.active ?? null,
+			// The sanitised list, so garbage that paints nothing cannot cause a repaint either.
+			this.getButtons()?.map((b) => [b.id, b.label]) ?? null,
 			this.mismatch,
 			this.vocab?.rev ?? null
 		]);
