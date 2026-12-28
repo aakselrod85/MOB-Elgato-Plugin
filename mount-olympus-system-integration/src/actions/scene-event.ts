@@ -1,4 +1,4 @@
-import { action, SingletonAction, type KeyDownEvent, type WillAppearEvent } from "@elgato/streamdeck";
+import { action, SingletonAction, type DidReceiveSettingsEvent, type KeyDownEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 
 import { wrapTitle } from "../keyTitle";
 import { deck } from "../services/deck";
@@ -20,13 +20,31 @@ const STATE_ON = 2;
  */
 @action({ UUID: "com.saloeater.mount-olympus-system-integration.scene-event" })
 export class SceneEvent extends SingletonAction<SceneEventSettings> {
+	/**
+	 * The configured event of every visible Scene Event key, by key id.
+	 *
+	 * `paint()` reads from here and MUST NOT ask the Stream Deck app (`getSettings`): the reply to
+	 * that is a `didReceiveSettings` event, which lands in `onDidReceiveSettings`, which repaints,
+	 * which would ask again — an endless request loop for as long as a Scene Event key is on
+	 * screen. Every event that can change a key's settings already carries them, so the map is
+	 * filled from those and emptied when the key leaves. See `docs/memory-leak-research.md`.
+	 */
+	private readonly eventNames = new Map<string, string | undefined>();
+
 	override onWillAppear(ev: WillAppearEvent<SceneEventSettings>): Promise<void> | void {
 		if (ev.action.isKey()) {
+			this.eventNames.set(ev.action.id, ev.payload.settings.eventName);
 			return this.paint();
 		}
 	}
 
-	override onDidReceiveSettings(): Promise<void> {
+	override onWillDisappear(ev: WillDisappearEvent<SceneEventSettings>): void {
+		this.eventNames.delete(ev.action.id);
+	}
+
+	/** The operator picked another event in the property inspector. */
+	override onDidReceiveSettings(ev: DidReceiveSettingsEvent<SceneEventSettings>): Promise<void> {
+		this.eventNames.set(ev.action.id, ev.payload.settings.eventName);
 		return this.paint();
 	}
 
@@ -61,7 +79,7 @@ export class SceneEvent extends SingletonAction<SceneEventSettings> {
 				continue;
 			}
 
-			const { eventName } = await a.getSettings<SceneEventSettings>();
+			const eventName = this.eventNames.get(a.id);
 			// The ON state has its own art now, so the title carries the label only — a suffix
 			// would be a second signal for the same fact.
 			const on = this.isOn(eventName);

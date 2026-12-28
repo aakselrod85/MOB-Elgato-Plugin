@@ -43,6 +43,8 @@ export class FakeStreamDeck {
 	globalSettings = {};
 	actionSettings = new Map();
 	visible = new Map();
+	/** Last title the plugin put on each key. */
+	titles = new Map();
 	socket;
 
 	async start() {
@@ -76,6 +78,9 @@ export class FakeStreamDeck {
 				}
 				break;
 			}
+			case "setTitle":
+				this.titles.set(msg.context, msg.payload.title);
+				break;
 			case "setSettings":
 				this.actionSettings.set(msg.context, msg.payload);
 				break;
@@ -125,6 +130,12 @@ export class FakeStreamDeck {
 		}
 		this.send(this.keyEvent("willDisappear", context, key));
 		this.visible.delete(context);
+	}
+
+	/** What picking another value in a key's property inspector looks like to the plugin. */
+	editSettings(context, settings) {
+		this.actionSettings.set(context, settings);
+		this.send(this.keyEvent("didReceiveSettings", context, this.visible.get(context)));
 	}
 
 	piAppear(context) {

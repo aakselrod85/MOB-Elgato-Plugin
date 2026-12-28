@@ -319,6 +319,36 @@ const scenarios = {
 	"scene-event-1": { about: "1 Scene Event key visible, OBS closed, nothing else happening, 20 s of real time", run: () => sceneEventKeys(1) },
 	"scene-event-2": { about: "2 Scene Event keys visible, OBS closed, nothing else happening, 20 s of real time", run: () => sceneEventKeys(2) },
 
+	// The legitimate path that must keep working: an edit in the property inspector repaints the key.
+	"scene-event-edit": {
+		about: "300 edits of a Scene Event key's event in its property inspector; each must repaint the key with the new name",
+		async run() {
+			const r = new Run("scene-event-edit", { obsUp: true, pageLive: true, keys: [["k-event", "scene-event", 0, 2, { eventName: "sold" }]] });
+			await r.open();
+			const expected = { sold: "Sold", stash_or_pass: "Stash or\nPass" };
+			let done = 0;
+			const cycle = async (n) => {
+				for (let i = 0; i < n; i++) {
+					const eventName = done % 2 === 0 ? "stash_or_pass" : "sold";
+					r.sd.editSettings("k-event", { eventName });
+					await until(() => r.sd.titles.get("k-event") === expected[eventName], `key title "${expected[eventName]}" after edit ${done} (is "${r.sd.titles.get("k-event")}")`, 5_000);
+					done++;
+				}
+				await r.quiet();
+			};
+
+			await cycle(20);
+			await r.sample("after 20 (warm-up)", { cycles: done });
+			await cycle(150);
+			await r.sample("after 170", { cycles: done });
+			await cycle(150);
+			await r.sample("after 320", { cycles: done });
+			r.note = `every edit repainted the key with the new name; getSettings sent: ${r.sd.count("getSettings")}`;
+			await r.close();
+			return r;
+		}
+	},
+
 	// Real-time controls: what an idle plugin costs with no Scene Event key on screen.
 	"soak-obs-down": { soak: true, about: "REAL time, 10 minutes, OBS closed, 6 keys visible (no Scene Event key)", run: () => soak(false) },
 	"soak-live": { soak: true, about: "REAL time, 10 minutes, OBS up, controls page live and heartbeating every 2 s, 6 keys visible (no Scene Event key)", run: () => soak(true) }
