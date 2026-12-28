@@ -14,6 +14,7 @@ on:
     paths:
       - 'mount-olympus-system-integration/**'
       - '.github/workflows/streamdeck-plugin.yml'
+      - 'update-plugin.bat'
   workflow_dispatch:
 
 # The rolling tag the updater downloads from. Deleted and recreated each run so the URL
@@ -33,6 +34,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # update-plugin.bat is what the streaming PC runs. If its link names another repository
+      # (an upstream, a fork), that PC silently never receives the builds made here.
+      - name: Check the updater downloads from this repository
+        env:
+          EXPECTED: https://github.com/${{ github.repository }}/releases/download/
+        run: |
+          URL="$(tr -d '\r' < update-plugin.bat | sed -n 's/^set "URL=\(.*\)"$/\1/p')"
+          if [ -z "$URL" ]; then
+            echo "::error file=update-plugin.bat::no 'set \"URL=...\"' line found"
+            exit 1
+          fi
+          case "$URL" in
+            "$EXPECTED"*) echo "Updater URL OK: $URL" ;;
+            *)
+              echo "::error file=update-plugin.bat::URL is '$URL' but must start with '$EXPECTED'"
+              exit 1
+              ;;
+          esac
 
       - uses: actions/setup-node@v4
         with:
