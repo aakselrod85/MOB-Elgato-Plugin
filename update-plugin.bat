@@ -16,7 +16,7 @@ REM  curl.exe and tar.exe are both built into Windows 10 (1803+) and Windows 11.
 REM  See the elgato-plugin-plan.md in the MOB-Composite repo, section E4.
 REM ============================================================================
 
-set "URL=https://github.com/SaloEater/MOB-Elgato-Plugin/releases/download/streamdeck-latest/mount-olympus-streamdeck.zip"
+set "URL=https://github.com/aakselrod85/MOB-Elgato-Plugin/releases/download/streamdeck-latest/mount-olympus-streamdeck.zip"
 set "NAME=com.saloeater.mount-olympus-system-integration.sdPlugin"
 set "PLUGINS=%APPDATA%\Elgato\StreamDeck\Plugins"
 set "TARGET=%PLUGINS%\%NAME%"
