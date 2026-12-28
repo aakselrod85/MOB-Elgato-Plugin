@@ -41,4 +41,11 @@ streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {
 });
 
 await streamDeck.connect();
+
+// `streamDeck.settings.useExperimentalMessageIdentifiers` is deliberately NOT switched on here.
+// It would stop replies to the plugin's own settings reads from reaching the handler above, and
+// `ObsBus.applyConnection` currently depends on exactly that reply to cancel a stray reconnect
+// timer after a settings edit: with the flag on, one edit of the OBS URL/password while connected
+// makes the plugin drop and re-open its OBS connection every 5 s. Measured; see
+// `docs/memory-leak-research.md`, section 5.
 await deck.start();
